@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScreenFlow Lite</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a31;
+      --accent: #4cc9f0;
+      --accent-2: #4361ee;
+      --danger: #ef476f;
+      --ok: #06d6a0;
+      --text: #f2f5ff;
+      --muted: #a8b2d1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 20%, #1b2550, var(--bg));
+      color: var(--text);
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      background: linear-gradient(140deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+
+    .header {
+      padding: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 30px);
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+    }
+
+    .panel {
+      border-right: 1px solid rgba(255,255,255,0.08);
+      padding: 16px;
+      background: rgba(0,0,0,0.15);
+    }
+
+    .main {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .group {
+      margin-bottom: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 100%; }
+
+    .value {
+      color: var(--text);
+      font-size: 12px;
+      opacity: .95;
+      margin-left: 6px;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      transition: transform .12s ease, opacity .2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .primary { background: linear-gradient(120deg, var(--accent), var(--accent-2)); }
+    .danger { background: linear-gradient(120deg, #f94144, var(--danger)); }
+    .neutral { background: #334067; }
+    .ok { background: linear-gradient(120deg, #00b894, var(--ok)); }
+
+    .single { margin-bottom: 10px; }
+
+    .canvas-wrap {
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 16/9;
+      max-height: 65vh;
+      display: grid;
+      place-items: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status {
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 8px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 12px;
+    }
+
+    .cuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px;
+      padding: 3px 8px;
+      color: #d8deff;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .panel { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>ScreenFlow Lite — запись экрана в 1 клик</h1>
+      <div class="sub">
+        Нажми «Старт в 1 клик», выбери экран/окно и получи запись с плавным zoom in/out,
+        фокусом на курсоре, увеличенным и сглаженным курсором. Есть базовый монтаж: метки резки и экспорт в WebM.
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="panel">
+        <button id="oneClick" class="primary single">Старт в 1 клик</button>
+
+        <div class="group">
+          <label>
+            Сила зума
+            <span id="zoomValue" class="value">1.8x</span>
+          </label>
+          <input id="zoomStrength" type="range" min="1.2" max="3" step="0.1" value="1.8" />
+        </div>
+
+        <div class="group">
+          <label>
+            Радиус фокуса
+            <span id="focusValue" class="value">200 px</span>
+          </label>
+          <input id="focusRadius" type="range" min="120" max="360" step="10" value="200" />
+        </div>
+
+        <div class="group">
+          <label>
+            Размер курсора
+            <span id="cursorSizeValue" class="value">26 px</span>
+          </label>
+          <input id="cursorSize" type="range" min="12" max="48" step="2" value="26" />
+        </div>
+
+        <div class="group">
+          <label>
+            Плавность движения курсора
+            <span id="cursorSmoothValue" class="value">0.18</span>
+          </label>
+          <input id="cursorSmooth" type="range" min="0.05" max="0.35" step="0.01" value="0.18" />
+        </div>
+
+        <div class="btns">
+          <button id="pauseBtn" class="neutral" disabled>Пауза</button>
+          <button id="resumeBtn" class="neutral" disabled>Продолжить</button>
+          <button id="markCutBtn" class="neutral" disabled>Метка резки</button>
+          <button id="stopBtn" class="danger" disabled>Стоп</button>
+        </div>
+
+        <div class="btns">
+          <button id="previewBtn" class="ok" disabled>Превью</button>
+          <button id="exportBtn" class="primary" disabled>Экспорт WebM</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="canvas-wrap">
+          <canvas id="canvas" width="1280" height="720"></canvas>
+        </div>
+
+        <div class="status" id="status">
+          <span>Готов к записи.</span>
+        </div>
+
+        <section class="timeline">
+          <strong>Монтаж (упрощённый)</strong>
+          <div style="font-size:13px;color:var(--muted)">
+            Во время записи ставь «Метка резки», чтобы позже удалить куски между соседними метками в простом редакторе.
+            Сейчас список меток и экспорт собранной записи доступны прямо в браузере.
+          </div>
+          <div class="cuts" id="cuts"></div>
+        </section>
+
+        <video id="preview" controls style="width:100%;display:none;border-radius:10px;border:1px solid rgba(255,255,255,.15)"></video>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      oneClick: document.getElementById('oneClick'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      resumeBtn: document.getElementById('resumeBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      markCutBtn: document.getElementById('markCutBtn'),
+      previewBtn: document.getElementById('previewBtn'),
+      exportBtn: document.getElementById('exportBtn'),
+      zoomStrength: document.getElementById('zoomStrength'),
+      focusRadius: document.getElementById('focusRadius'),
+      cursorSize: document.getElementById('cursorSize'),
+      cursorSmooth: document.getElementById('cursorSmooth'),
+      zoomValue: document.getElementById('zoomValue'),
+      focusValue: document.getElementById('focusValue'),
+      cursorSizeValue: document.getElementById('cursorSizeValue'),
+      cursorSmoothValue: document.getElementById('cursorSmoothValue'),
+      cuts: document.getElementById('cuts'),
+      status: document.getElementById('status'),
+      preview: document.getElementById('preview')
+    };
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let screenStream;
+    let sourceVideo;
+    let animationId;
+    let mediaRecorder;
+    let recordedChunks = [];
+    let processedStream;
+    let micStream;
+    let startTs = 0;
+    let pausedAt = 0;
+    let pausedTotal = 0;
+    let isRecording = false;
+    let cutMarks = [];
+
+    const cursor = {
+      targetX: canvas.width / 2,
+      targetY: canvas.height / 2,
+      x: canvas.width / 2,
+      y: canvas.height / 2
+    };
+
+    function setStatus(msg) {
+      els.status.innerHTML = `<span>${msg}</span>`;
+    }
+
+    function bindRange(input, valueEl, formatter) {
+      const update = () => valueEl.textContent = formatter(input.value);
+      input.addEventListener('input', update);
+      update();
+    }
+
+    bindRange(els.zoomStrength, els.zoomValue, v => `${Number(v).toFixed(1)}x`);
+    bindRange(els.focusRadius, els.focusValue, v => `${v} px`);
+    bindRange(els.cursorSize, els.cursorSizeValue, v => `${v} px`);
+    bindRange(els.cursorSmooth, els.cursorSmoothValue, v => Number(v).toFixed(2));
+
+    function secNow() {
+      if (!startTs) return 0;
+      const base = pausedAt || performance.now();
+      return Math.max(0, (base - startTs - pausedTotal) / 1000);
+    }
+
+    function addCutMark() {
+      const t = secNow();
+      cutMarks.push(t);
+      renderCuts();
+    }
+
+    function renderCuts() {
+      els.cuts.innerHTML = '';
+      if (!cutMarks.length) {
+        const empty = document.createElement('span');
+        empty.className = 'tag';
+        empty.textContent = 'Пока без меток';
+        els.cuts.appendChild(empty);
+        return;
+      }
+      cutMarks.forEach((t, i) => {
+        const s = document.createElement('span');
+        s.className = 'tag';
+        s.textContent = `#${i + 1} ${t.toFixed(2)}s`;
+        els.cuts.appendChild(s);
+      });
+    }
+
+    renderCuts();
+
+    function drawCursor(size) {
+      ctx.save();
+      ctx.translate(cursor.x, cursor.y);
+      ctx.fillStyle = 'rgba(255,255,255,0.98)';
+      ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(size * 0.55, size * 1.45);
+      ctx.lineTo(size * 0.14, size * 1.25);
+      ctx.lineTo(size * -0.1, size * 1.9);
+      ctx.lineTo(size * -0.35, size * 1.82);
+      ctx.lineTo(size * -0.05, size * 1.16);
+      ctx.lineTo(size * -0.6, size * 1.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      if (!sourceVideo) return;
+
+      const zoom = Number(els.zoomStrength.value);
+      const focusRadius = Number(els.focusRadius.value);
+      const cursorSize = Number(els.cursorSize.value);
+      const smoothFactor = Number(els.cursorSmooth.value);
+
+      cursor.x += (cursor.targetX - cursor.x) * smoothFactor;
+      cursor.y += (cursor.targetY - cursor.y) * smoothFactor;
+
+      const sw = sourceVideo.videoWidth || 1280;
+      const sh = sourceVideo.videoHeight || 720;
+      const dw = canvas.width;
+      const dh = canvas.height;
+
+      const cropW = sw / zoom;
+      const cropH = sh / zoom;
+      const sx = Math.min(Math.max((cursor.x / dw) * sw - cropW / 2, 0), sw - cropW);
+      const sy = Math.min(Math.max((cursor.y / dh) * sh - cropH / 2, 0), sh - cropH);
+
+      ctx.clearRect(0, 0, dw, dh);
+      ctx.drawImage(sourceVideo, sx, sy, cropW, cropH, 0, 0, dw, dh);
+
+      const grad = ctx.createRadialGradient(cursor.x, cursor.y, focusRadius * 0.2, cursor.x, cursor.y, focusRadius * 1.35);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, dw, dh);
+
+      drawCursor(cursorSize);
+      animationId = requestAnimationFrame(renderFrame);
+    }
+
+    function onPointerMove(e) {
+      cursor.targetX = (e.clientX / window.innerWidth) * canvas.width;
+      cursor.targetY = (e.clientY / window.innerHeight) * canvas.height;
+    }
+
+    async function startOneClick() {
+      try {
+        cutMarks = [];
+        renderCuts();
+        recordedChunks = [];
+        els.preview.style.display = 'none';
+
+        screenStream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            frameRate: 60,
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            cursor: 'always'
+          },
+          audio: true
+        });
+
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch {
+          micStream = null;
+        }
+
+        sourceVideo = document.createElement('video');
+        sourceVideo.srcObject = screenStream;
+        sourceVideo.muted = true;
+        await sourceVideo.play();
+
+        const track = screenStream.getVideoTracks()[0];
+        const settings = track.getSettings();
+        canvas.width = settings.width || 1280;
+        canvas.height = settings.height || 720;
+
+        window.addEventListener('pointermove', onPointerMove);
+        renderFrame();
+
+        processedStream = canvas.captureStream(60);
+
+        if (screenStream.getAudioTracks().length) {
+          processedStream.addTrack(screenStream.getAudioTracks()[0]);
+        }
+        if (micStream?.getAudioTracks().length) {
+          processedStream.addTrack(micStream.getAudioTracks()[0]);
+        }
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+          ? 'video/webm;codecs=vp9,opus'
+          : 'video/webm;codecs=vp8,opus';
+
+        mediaRecorder = new MediaRecorder(processedStream, {
+          mimeType: mime,
+          videoBitsPerSecond: 10_000_000
+        });
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data?.size) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          isRecording = false;
+          setStatus('Запись остановлена. Можно сделать превью и экспорт.');
+          toggleButtonsAfterStop();
+        };
+
+        mediaRecorder.start(400);
+        startTs = performance.now();
+        pausedAt = 0;
+        pausedTotal = 0;
+        isRecording = true;
+        setStatus('Идёт запись… Управляй через кнопки слева.');
+
+        toggleButtonsDuringRecord();
+      } catch (err) {
+        setStatus(`Не удалось начать запись: ${err.message}`);
+      }
+    }
+
+    function toggleButtonsDuringRecord() {
+      els.oneClick.disabled = true;
+      els.pauseBtn.disabled = false;
+      els.resumeBtn.disabled = true;
+      els.stopBtn.disabled = false;
+      els.markCutBtn.disabled = false;
+      els.previewBtn.disabled = true;
+      els.exportBtn.disabled = true;
+    }
+
+    function toggleButtonsAfterStop() {
+      els.oneClick.disabled = false;
+      els.pauseBtn.disabled = true;
+      els.resumeBtn.disabled = true;
+      els.stopBtn.disabled = true;
+      els.markCutBtn.disabled = true;
+      els.previewBtn.disabled = !recordedChunks.length;
+      els.exportBtn.disabled = !recordedChunks.length;
+    }
+
+    function pauseRecording() {
+      if (!isRecording || mediaRecorder.state !== 'recording') return;
+      mediaRecorder.pause();
+      pausedAt = performance.now();
+      setStatus('На паузе. Нажми «Продолжить».');
+      els.pauseBtn.disabled = true;
+      els.resumeBtn.disabled = false;
+    }
+
+    function resumeRecording() {
+      if (!isRecording || mediaRecorder.state !== 'paused') return;
+      mediaRecorder.resume();
+      if (pausedAt) {
+        pausedTotal += performance.now() - pausedAt;
+        pausedAt = 0;
+      }
+      setStatus('Запись продолжается…');
+      els.pauseBtn.disabled = false;
+      els.resumeBtn.disabled = true;
+    }
+
+    function cleanupStream() {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener('pointermove', onPointerMove);
+      [screenStream, processedStream, micStream].forEach((stream) => {
+        stream?.getTracks?.().forEach(t => t.stop());
+      });
+      screenStream = null;
+      processedStream = null;
+      micStream = null;
+    }
+
+    function stopRecording() {
+      if (!mediaRecorder) return;
+      if (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused') {
+        mediaRecorder.stop();
+      }
+      cleanupStream();
+    }
+
+    function getOutputBlob() {
+      return new Blob(recordedChunks, { type: 'video/webm' });
+    }
+
+    function previewRecording() {
+      if (!recordedChunks.length) return;
+      const url = URL.createObjectURL(getOutputBlob());
+      els.preview.src = url;
+      els.preview.style.display = 'block';
+      els.preview.play();
+    }
+
+    function exportRecording() {
+      if (!recordedChunks.length) return;
+      const blob = getOutputBlob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `screenflow-lite-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }
+
+    els.oneClick.addEventListener('click', startOneClick);
+    els.pauseBtn.addEventListener('click', pauseRecording);
+    els.resumeBtn.addEventListener('click', resumeRecording);
+    els.stopBtn.addEventListener('click', stopRecording);
+    els.markCutBtn.addEventListener('click', addCutMark);
+    els.previewBtn.addEventListener('click', previewRecording);
+    els.exportBtn.addEventListener('click', exportRecording);
+  </script>
+</body>
+</html>
